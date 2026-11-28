@@ -1,0 +1,150 @@
+﻿@page "/borrowing"
+@using LibraryManagementSystem.Models
+@using LibraryManagementSystem.Services
+@inject LibraryService Library
+
+<h3>Borrow and Return Books</h3>
+
+<h4>Borrow a Book</h4>
+
+@if (Library.GetBooks().Count == 0)
+{
+    <p>No available books.</p>
+}
+else
+{
+    <label>Select Book:</label>
+    <select @bind="selectedBookId">
+        @foreach (var book in Library.GetBooks())
+        {
+            <option value="@book.Id">@book.Title - @book.Author (ID: @book.Id)</option>
+        }
+    </select>
+}
+
+<br />
+
+<label>Select User:</label>
+<select @bind="selectedUserId">
+    @foreach (var user in Library.GetUsers())
+    {
+        <option value="@user.Id">@user.Name</option>
+    }
+</select>
+
+<br />
+
+<button @onclick="BorrowSelectedBook">Borrow Book</button>
+
+<p>@message</p>
+
+<hr />
+
+<h4>Return a Book</h4>
+
+<label>Select User:</label>
+<select @bind="selectedReturnUserId" @bind:after="UpdateReturnBook">
+    @foreach (var user in Library.GetUsers())
+    {
+        <option value="@user.Id">@user.Name</option>
+    }
+</select>
+
+<br />
+
+<label>Select Borrowed Book:</label>
+<select @bind="selectedReturnBookId">
+    @foreach (var book in Library.GetBorrowedBooksForUser(selectedReturnUserId))
+    {
+        <option value="@book.Id">@book.Title (ID: @book.Id)</option>
+    }
+</select>
+
+<br />
+
+<button @onclick="ReturnSelectedBook">Return Book</button>
+
+<hr />
+
+<h4>Currently Borrowed Books</h4>
+
+@foreach (var entry in Library.GetBorrowedBooks())
+{
+    <p><strong>@entry.Key.Name</strong></p>
+
+    @foreach (var book in entry.Value)
+    {
+        <p>@book.Title by @book.Author</p>
+    }
+}
+
+@code {
+    private int selectedBookId;
+    private int selectedUserId;
+    private int selectedReturnUserId;
+    private int selectedReturnBookId;
+    private string message = "";
+
+    protected override void OnInitialized()
+    {
+        if (Library.GetBooks().Count > 0)
+        {
+            selectedBookId = Library.GetBooks()[0].Id;
+        }
+
+        if (Library.GetUsers().Count > 0)
+        {
+            selectedUserId = Library.GetUsers()[0].Id;
+            selectedReturnUserId = selectedUserId;
+        }
+    }
+
+    private void BorrowSelectedBook()
+    {
+        bool success = Library.BorrowBook(selectedBookId, selectedUserId);
+
+        if (success)
+        {
+            message = "Book borrowed successfully!";
+
+            selectedReturnUserId = selectedUserId;
+            UpdateReturnBook();
+        }
+        else
+        {
+            message = "Could not borrow book. Check your selections.";
+        }
+    }
+
+    private void ReturnSelectedBook()
+    {
+        bool success = Library.ReturnBook(
+            selectedReturnUserId,
+            selectedReturnBookId
+        );
+
+        if (success)
+        {
+            message = "Book returned successfully!";
+            UpdateReturnBook();
+        }
+        else
+        {
+            message = "Could not return book. Check your selections.";
+        }
+    }
+
+    private void UpdateReturnBook()
+    {
+        var borrowed = Library.GetBorrowedBooksForUser(selectedReturnUserId);
+
+        if (borrowed.Count > 0)
+        {
+            selectedReturnBookId = borrowed[0].Id;
+        }
+        else
+        {
+            selectedReturnBookId = 0;
+        }
+    }
+}

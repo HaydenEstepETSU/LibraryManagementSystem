@@ -1,0 +1,125 @@
+﻿@page "/users"
+@using LibraryManagementSystem.Models
+@using LibraryManagementSystem.Services
+@inject LibraryService Library
+
+<h3>User Management</h3>
+
+<button class="btn btn-primary" @onclick="AddUser">
+    Add User
+</button>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in users)
+        {
+            <tr>
+                <td>@user.Id</td>
+                <td>@user.Name</td>
+                <td>@user.Email</td>
+                <td>
+                    <button class="btn btn-warning btn-sm"
+                            @onclick="() => EditUser(user)">
+                        Edit
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                            @onclick="() => DeleteUser(user.Id)">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (showForm)
+{
+    <h4>@(editingUser ? "Edit User" : "Add New User")</h4>
+
+    <div class="mb-2">
+        <label>Name</label>
+        <input class="form-control" @bind="currentUser.Name" />
+    </div>
+
+    <div class="mb-2">
+        <label>Email</label>
+        <input class="form-control" @bind="currentUser.Email" />
+    </div>
+
+    <button class="btn btn-success" @onclick="SaveUser">
+        Save
+    </button>
+
+    <button class="btn btn-secondary" @onclick="Cancel">
+        Cancel
+    </button>
+}
+
+
+@code {
+    private List<User> users = new List<User>();
+    private User currentUser = new User();
+
+    private bool showForm = false;
+    private bool editingUser = false;
+
+    protected override void OnInitialized()
+    {
+        users = Library.GetUsers();
+    }
+
+    private void AddUser()
+    {
+        currentUser = new User();
+        editingUser = false;
+        showForm = true;
+    }
+
+    private void EditUser(User user)
+    {
+        currentUser = new User
+        {
+            Id = user.Id,
+            Name = user.Name,
+            Email = user.Email
+        };
+
+        editingUser = true;
+        showForm = true;
+    }
+
+    private void SaveUser()
+    {
+        if (editingUser)
+        {
+            Library.EditUser(currentUser);
+        }
+        else
+        {
+            Library.AddUser(currentUser);
+        }
+
+        users = Library.GetUsers();
+        showForm = false;
+    }
+
+    private void DeleteUser(int id)
+    {
+        Library.DeleteUser(id);
+        users = Library.GetUsers();
+    }
+
+    private void Cancel()
+    {
+        showForm = false;
+    }
+}

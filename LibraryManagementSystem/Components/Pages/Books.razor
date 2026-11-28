@@ -1,0 +1,140 @@
+﻿@page "/books"
+@using LibraryManagementSystem.Models
+@using LibraryManagementSystem.Services
+@inject LibraryService Library
+
+<h3>Book Management</h3>
+
+<button class="btn btn-primary" @onclick="AddBook">
+    Add Book
+</button>
+
+@if (books.Count == 0)
+{
+    <p>No books found.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>ISBN</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var book in books)
+            {
+                <tr>
+                    <td>@book.Id</td>
+                    <td>@book.Title</td>
+                    <td>@book.Author</td>
+                    <td>@book.ISBN</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm"
+                                @onclick="() => EditBook(book)">
+                            Edit
+                        </button>
+
+                        <button class="btn btn-danger btn-sm"
+                                @onclick="() => DeleteBook(book.Id)">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (showForm)
+{
+    <h4>@(editingBook ? "Edit Book" : "Add New Book")</h4>
+
+    <div class="mb-2">
+        <label>Title</label>
+        <input class="form-control" @bind="currentBook.Title" />
+    </div>
+
+    <div class="mb-2">
+        <label>Author</label>
+        <input class="form-control" @bind="currentBook.Author" />
+    </div>
+
+    <div class="mb-2">
+        <label>ISBN</label>
+        <input class="form-control" @bind="currentBook.ISBN" />
+    </div>
+
+    <button class="btn btn-success" @onclick="SaveBook">
+        Save
+    </button>
+
+    <button class="btn btn-secondary" @onclick="Cancel">
+        Cancel
+    </button>
+}
+
+
+@code {
+    private List<Book> books = new List<Book>();
+    private Book currentBook = new Book();
+
+    private bool showForm = false;
+    private bool editingBook = false;
+
+    protected override void OnInitialized()
+    {
+        books = Library.GetBooks();
+    }
+
+    private void AddBook()
+    {
+        currentBook = new Book();
+        editingBook = false;
+        showForm = true;
+    }
+
+    private void EditBook(Book book)
+    {
+        currentBook = new Book
+        {
+            Id = book.Id,
+            Title = book.Title,
+            Author = book.Author,
+            ISBN = book.ISBN
+        };
+
+        editingBook = true;
+        showForm = true;
+    }
+
+    private void SaveBook()
+    {
+        if (editingBook)
+        {
+            Library.EditBook(currentBook);
+        }
+        else
+        {
+            Library.AddBook(currentBook);
+        }
+
+        books = Library.GetBooks();
+        showForm = false;
+    }
+
+    private void DeleteBook(int id)
+    {
+        Library.DeleteBook(id);
+        books = Library.GetBooks();
+    }
+
+    private void Cancel()
+    {
+        showForm = false;
+    }
+}
