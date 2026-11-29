@@ -29,7 +29,7 @@ namespace LibraryManagementSystem.Tests
 
             //Assert
             Assert.Single(test.Service.GetBooks());
-            Assert.Equal("Wrong Book", test.Service.GetBooks()[0].Title);
+            Assert.Equal("Test Book", test.Service.GetBooks()[0].Title);
         }
 
         //Edit Book
